@@ -40,6 +40,7 @@ def load_losiyy_settings():
     defaults = {
         "base_name": "",
         "clock_enabled": True,
+        "message_clock_enabled": True,
         "bold_enabled": True,
         "owner_id": 0
     }
@@ -219,6 +220,13 @@ async def handle_bold_message(event):
     if not getattr(event, "out", False) or not text:
         return
 
+    settings = load_losiyy_settings()
+    bold_enabled = settings.get("bold_enabled", True)
+    message_clock_enabled = settings.get("message_clock_enabled", True)
+
+    if not bold_enabled and not message_clock_enabled:
+        return
+
     if text == "ترجمه":
         return
 
@@ -226,42 +234,40 @@ async def handle_bold_message(event):
     if message_key in TRANSLATION_MESSAGE_IDS:
         return
 
-    if not load_losiyy_settings().get("bold_enabled", True):
-        return
-
     if (
         text.startswith("/")
         or text == "پینگ"
         or text.startswith("تکرار ")
         or text.startswith(("حساب ", "ماشین حساب ", "پاسخگو ", "حذف پاسخگو "))
-        or text in ("پاسخگو روشن", "پاسخگو خاموش", "لیست پاسخگو")
-        or text in ("راهنما", "نصب", "خاموش", "تگ همه", "توقف تگ")
+        or text in (
+            "پاسخگو روشن", "پاسخگو خاموش", "لیست پاسخگو",
+            "راهنما", "نصب", "خاموش", "تگ همه", "توقف تگ",
+            "ساعت پروفایل روشن", "ساعت پروفایل خاموش",
+            "ساعت پیام روشن", "ساعت پیام خاموش",
+            "بولد روشن", "بولد خاموش"
+        )
         or text.startswith("📣 اعضای گروه:")
         or is_delete_command(text)
-    ):
-        return
-
-    if (
-        text in ("سکوت", "رفع سکوت", "بن", "رفع بن")
+        or text in ("سکوت", "رفع سکوت", "بن", "رفع بن")
         or text.startswith(("سکوت ", "رفع سکوت ", "بن ", "رفع بن "))
     ):
         return
 
-    # جلوگیری از ویرایش تکراری پیام دارای ساعت
     clock_pattern = r"[⁰¹²³⁴⁵⁶⁷⁸⁹]{2}:[⁰¹²³⁴⁵⁶⁷⁸⁹]{2}$"
     if re.search(clock_pattern, text):
         return
 
+    result = text
+    if message_clock_enabled:
+        result += " " + small_clock()
+
+    if bold_enabled:
+        result = f"**{result}**"
+
     try:
-        clock = small_clock()
-        await event.edit(
-            f"**{text} {clock}**",
-            parse_mode="md"
-        )
+        await event.edit(result, parse_mode="md")
     except Exception as e:
-        print("خطا در بولد کردن پیام:", repr(e))
-
-
+        print("خطا در قالب‌بندی پیام:", repr(e))
 
 @client.on_message()
 async def calculator_handler(client, event):
@@ -395,6 +401,49 @@ async def repeat_message_handler(client, event):
             pass
 
 
+def save_losiyy_settings(settings):
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(settings, f, ensure_ascii=False, indent=2)
+
+
+@client.on_message()
+async def visual_settings_handler(client, event):
+    text = (getattr(event, "raw_text", "") or "").strip()
+
+    commands = {
+        "ساعت پروفایل روشن": ("clock_enabled", True),
+        "ساعت پروفایل خاموش": ("clock_enabled", False),
+        "ساعت پیام روشن": ("message_clock_enabled", True),
+        "ساعت پیام خاموش": ("message_clock_enabled", False),
+        "بولد روشن": ("bold_enabled", True),
+        "بولد خاموش": ("bold_enabled", False),
+    }
+
+    if text not in commands or not getattr(event, "out", False):
+        return
+
+    settings = load_losiyy_settings()
+    owner_id = int(settings.get("owner_id", 0) or 0)
+
+    if getattr(event, "sender_id", None) != owner_id:
+        return
+
+    key, value = commands[text]
+    settings[key] = value
+    save_losiyy_settings(settings)
+
+    labels = {
+        "clock_enabled": "ساعت پروفایل",
+        "message_clock_enabled": "ساعت پیام",
+        "bold_enabled": "بولد پیام",
+    }
+
+    await event.edit(
+        f"✅ {labels[key]} {'روشن' if value else 'خاموش'} شد.",
+        parse_mode="md"
+    )
+
+
 @client.on_message()
 async def help_handler(client, event):
     text = (getattr(event, "raw_text", "") or "").strip()
@@ -410,7 +459,9 @@ async def help_handler(client, event):
         "👤 **۱. پروفایل و ظاهر پیام**\n"
         "• ساعت زنده کنار نام پروفایل به‌صورت خودکار\n"
         "• بولد خودکار پیام‌های ارسالی و ویرایش‌شده\n"
-        "• تنظیم نام اصلی و وضعیت ساعت از فایل تنظیمات\n\n"
+        "• `ساعت پروفایل روشن/خاموش` — کنترل ساعت نام پروفایل\n"
+        "• `ساعت پیام روشن/خاموش` — کنترل ساعت پیام‌ها\n"
+        "• `بولد روشن/خاموش` — کنترل بولد پیام‌ها\n\n"
 
         "🏓 **۲. پینگ و اتصال**\n"
         "• `پینگ` — بررسی اتصال و نمایش زمان پاسخ‌گویی\n\n"
@@ -894,25 +945,31 @@ async def update_clock():
     while True:
         try:
             settings = load_losiyy_settings()
+            me = await client.get_me()
 
-            if settings.get("clock_enabled", True):
-                me = await client.get_me()
-                if me is not None:
-                    current_name = (
-                        getattr(me, "first_name", None) or ""
-                    ).strip()
+            if me is not None:
+                current_name = (
+                    getattr(me, "first_name", None) or ""
+                ).strip()
 
-                    base_name = re.sub(
-                        r"\s*🕒\s*\d{1,2}:\d{2}\s*$",
-                        "",
-                        current_name
-                    ).strip()
+                clean_name = re.sub(
+                    r"\s*🕒\s*\d{1,2}:\d{2}\s*$",
+                    "",
+                    current_name
+                ).strip()
 
+                base_name = str(
+                    settings.get("base_name") or clean_name or current_name
+                ).strip()
+
+                if settings.get("clock_enabled", True):
                     if base_name:
                         clock = datetime.now().strftime("%H:%M")
                         profile_name = f"{base_name} 🕒 {clock}"
-                        await client.update_profile(first_name=profile_name)
-                        print("نام پروفایل:", profile_name)
+                        if current_name != profile_name:
+                            await client.update_profile(first_name=profile_name)
+                elif current_name != base_name and base_name:
+                    await client.update_profile(first_name=base_name)
 
         except Exception as e:
             print("خطا در بروزرسانی ساعت:", repr(e))

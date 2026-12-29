@@ -1,0 +1,8 @@
+losiyy_settings.json
+*.session
+*.session-journal
+.env
+.env.*
+plugins/users/
+__pycache__/
+*.pyc

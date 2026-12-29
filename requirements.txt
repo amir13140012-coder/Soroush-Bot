@@ -1,0 +1,2 @@
+spluspy==2.2.11
+requests==2.34.2

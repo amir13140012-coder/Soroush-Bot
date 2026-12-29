@@ -20,6 +20,7 @@ if curl -fL --connect-timeout 15 "$REPO_URL" -o "$TMP_DIR/update.zip" &&
         cp -f "$TMP_DIR/release/plugins/catalog/"*.py plugins/catalog/ 2>/dev/null || true
     fi
     echo "بررسی و دریافت نسخه جدید انجام شد."
+    python -m pip install -r requirements.txt
 else
     echo "دریافت نسخه جدید ممکن نشد؛ نسخه فعلی اجرا می‌شود."
 fi

@@ -407,6 +407,15 @@ def save_losiyy_settings(settings):
 
 
 @client.on_message()
+async def settings_debug_handler(client, event):
+    text = (getattr(event, "raw_text", "") or "").strip()
+    if text in ("بولد خاموش", "بولد روشن", "ساعت پیام خاموش", "ساعت پیام روشن"):
+        print("[SETTINGS DEBUG]", "text=", repr(text),
+              "out=", getattr(event, "out", None),
+              "sender_id=", getattr(event, "sender_id", None))
+
+
+@client.on_message()
 async def visual_settings_handler(client, event):
     text = (getattr(event, "raw_text", "") or "").strip()
 

@@ -241,7 +241,7 @@ async def handle_bold_message(event):
         or text.startswith(("حساب ", "ماشین حساب ", "پاسخگو ", "حذف پاسخگو "))
         or text in (
             "پاسخگو روشن", "پاسخگو خاموش", "لیست پاسخگو",
-            "راهنما", "نصب", "خاموش", "تگ همه", "توقف تگ",
+            "راهنما", "نصب", "خاموش", "تگ همه", "توقف تگ", "خنده",
             "ساعت پروفایل روشن", "ساعت پروفایل خاموش",
             "ساعت پیام روشن", "ساعت پیام خاموش",
             "بولد روشن", "بولد خاموش"
@@ -265,7 +265,7 @@ async def handle_bold_message(event):
         result = f"**{result}**"
 
     try:
-        await event.edit(result, parse_mode="md")
+        await event.edit(result, parse_mode="md" if bold_enabled else None)
     except Exception as e:
         print("خطا در قالب‌بندی پیام:", repr(e))
 
@@ -423,11 +423,6 @@ async def visual_settings_handler(client, event):
         return
 
     settings = load_losiyy_settings()
-    owner_id = int(settings.get("owner_id", 0) or 0)
-
-    if getattr(event, "sender_id", None) != owner_id:
-        return
-
     key, value = commands[text]
     settings[key] = value
     save_losiyy_settings(settings)
@@ -1092,6 +1087,19 @@ async def group_tag_handler(client, event):
 
 
 
+
+
+@client.on_message()
+async def laugh_handler(client, event):
+    text = (getattr(event, "raw_text", "") or "").strip()
+
+    if text != "خنده" or not getattr(event, "out", False):
+        return
+
+    try:
+        await client.send_message(event.chat_id, "😂😂😂😂")
+    except Exception as e:
+        print("خطا در ارسال خنده:", repr(e))
 
 
 @client.on_message()

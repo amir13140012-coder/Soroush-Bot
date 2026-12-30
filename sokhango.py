@@ -25,11 +25,9 @@ upload_module.SendFile.send_file.__globals__["functions"] = functions
 soroushclient_module.functions = functions
 soroushclient_module.types = types
 
-from plugin_manager import load_plugins
-
 client = spluspy.Client("sokhango_session")
 
-BASE_NAME = ""
+BASE_NAME = "‌‌‌Losiy"
 CLOCK_INTERVAL = 10
 SETTINGS_FILE = "losiyy_settings.json"
 
@@ -38,11 +36,14 @@ def load_losiyy_settings():
     from pathlib import Path
 
     defaults = {
-        "base_name": "",
+        "base_name": "‌‌‌Losiy",
         "clock_enabled": True,
-        "message_clock_enabled": True,
         "bold_enabled": True,
-        "owner_id": 0
+        "message_clock_enabled": True,
+        "shaytooni_enabled": False,
+        "message_font_style": 0,
+        "profile_clock_style": 0,
+        "owner_id": 70367562
     }
     try:
         data = json.loads(
@@ -214,6 +215,64 @@ def small_clock():
     )
 
 
+
+MESSAGE_FONT_STYLES = [
+    ("♡ ", " ♡"),
+    ("『", "』"),
+    ("୨୧ ", " ୨୧"),
+    ("♛ ", " ♛"),
+    ("🎀 ", " 🎀"),
+    ("— ", " —"),
+    ("✧ ", " ✧"),
+    ("༺ ", " ༻"),
+    ("♥ ", " ♥"),
+    ("꧁ ", " ꧂"),
+    ("𓆩 ", " 𓆪"),
+    ("☾ ", " ☽"),
+    ("❀ ", " ❀"),
+    ("⌁ ", " ⌁"),
+    ("✨ ", " ✨"),
+    ("❥ ", " ❥"),
+    ("⋆ ", " ⋆"),
+    ("⟡ ", " ⟡"),
+    ("࿐ ", " ࿐"),
+    ("⊹ ", " ⊹"),
+]
+
+PROFILE_CLOCK_STYLES = [
+    ("🕒 ", ""),
+    ("♡ 🕒 ", " ♡"),
+    ("『🕒 ", "』"),
+    ("୨୧ 🕒 ", " ୨୧"),
+    ("♛ 🕒 ", " ♛"),
+    ("🎀 🕒 ", " 🎀"),
+    ("✧ 🕒 ", " ✧"),
+    ("༺ 🕒 ", " ༻"),
+    ("♥ 🕒 ", " ♥"),
+    ("꧁ 🕒 ", " ꧂"),
+    ("𓆩 🕒 ", " 𓆪"),
+    ("☾ 🕒 ", " ☽"),
+    ("❀ 🕒 ", " ❀"),
+    ("⌁ 🕒 ", " ⌁"),
+    ("✨ 🕒 ", " ✨"),
+    ("❥ 🕒 ", " ❥"),
+    ("⋆ 🕒 ", " ⋆"),
+    ("⟡ 🕒 ", " ⟡"),
+    ("࿐ 🕒 ", " ࿐"),
+    ("⊹ 🕒 ", " ⊹"),
+]
+
+def apply_visual_style(value, styles, number):
+    try:
+        number = int(number)
+    except (TypeError, ValueError):
+        return value
+    if 1 <= number <= len(styles):
+        before, after = styles[number - 1]
+        return before + value + after
+    return value
+
+
 async def handle_bold_message(event):
     text = (getattr(event, "raw_text", "") or "").strip()
 
@@ -222,9 +281,10 @@ async def handle_bold_message(event):
 
     settings = load_losiyy_settings()
     bold_enabled = settings.get("bold_enabled", True)
-    message_clock_enabled = settings.get("message_clock_enabled", True)
+    clock_enabled = settings.get("message_clock_enabled", True)
+    font_style = settings.get("message_font_style", 0)
 
-    if not bold_enabled and not message_clock_enabled:
+    if not bold_enabled and not clock_enabled and not font_style:
         return
 
     if text == "ترجمه":
@@ -234,21 +294,30 @@ async def handle_bold_message(event):
     if message_key in TRANSLATION_MESSAGE_IDS:
         return
 
+    setting_commands = (
+        "ساعت پروفایل روشن", "ساعت پروفایل خاموش",
+        "ساعت پیام روشن", "ساعت پیام خاموش",
+        "بولد روشن", "بولد خاموش"
+    )
+
+    if text in setting_commands:
+        return
+
     if (
         text.startswith("/")
         or text == "پینگ"
         or text.startswith("تکرار ")
         or text.startswith(("حساب ", "ماشین حساب ", "پاسخگو ", "حذف پاسخگو "))
-        or text in (
-            "پاسخگو روشن", "پاسخگو خاموش", "لیست پاسخگو",
-            "راهنما", "نصب", "خاموش", "تگ همه", "توقف تگ", "خنده",
-            "ساعت پروفایل روشن", "ساعت پروفایل خاموش",
-            "ساعت پیام روشن", "ساعت پیام خاموش",
-            "بولد روشن", "بولد خاموش"
-        )
+        or text in ("پاسخگو روشن", "پاسخگو خاموش", "لیست پاسخگو")
+        or text in ("راهنما", "نصب", "خاموش", "تگ همه", "توقف تگ")
         or text.startswith("📣 اعضای گروه:")
+        or text.startswith("فونت ") or text == "فونت‌ها"
         or is_delete_command(text)
-        or text in ("سکوت", "رفع سکوت", "بن", "رفع بن")
+    ):
+        return
+
+    if (
+        text in ("سکوت", "رفع سکوت", "بن", "رفع بن")
         or text.startswith(("سکوت ", "رفع سکوت ", "بن ", "رفع بن "))
     ):
         return
@@ -257,8 +326,8 @@ async def handle_bold_message(event):
     if re.search(clock_pattern, text):
         return
 
-    result = text
-    if message_clock_enabled:
+    result = apply_visual_style(text, MESSAGE_FONT_STYLES, font_style)
+    if clock_enabled:
         result += " " + small_clock()
 
     if bold_enabled:
@@ -268,6 +337,52 @@ async def handle_bold_message(event):
         await event.edit(result, parse_mode="md" if bold_enabled else None)
     except Exception as e:
         print("خطا در قالب‌بندی پیام:", repr(e))
+
+
+async def save_losiyy_settings(settings):
+    import json
+    from pathlib import Path
+    Path(SETTINGS_FILE).write_text(
+        json.dumps(settings, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
+
+
+@client.on_message()
+async def visual_settings_handler(client, event):
+    if not getattr(event, "out", False):
+        return
+
+    text = (getattr(event, "raw_text", "") or "").strip()
+
+    commands = {
+        "ساعت پروفایل روشن": ("clock_enabled", True),
+        "ساعت پروفایل خاموش": ("clock_enabled", False),
+        "ساعت پیام روشن": ("message_clock_enabled", True),
+        "ساعت پیام خاموش": ("message_clock_enabled", False),
+        "بولد روشن": ("bold_enabled", True),
+        "بولد خاموش": ("bold_enabled", False),
+    }
+
+    if text not in commands:
+        return
+
+    key, value = commands[text]
+    settings = load_losiyy_settings()
+    settings[key] = value
+
+    try:
+        await save_losiyy_settings(settings)
+        state = "روشن شد" if value else "خاموش شد"
+        await event.edit(f"تنظیم موردنظر با موفقیت {state} ✅")
+        print(f"تنظیم {key} = {value}")
+    except Exception as e:
+        print("خطا در ذخیره تنظیمات:", repr(e))
+        try:
+            await event.edit("ذخیره تنظیمات ناموفق بود ❌")
+        except Exception:
+            pass
+
 
 @client.on_message()
 async def calculator_handler(client, event):
@@ -401,51 +516,83 @@ async def repeat_message_handler(client, event):
             pass
 
 
-def save_losiyy_settings(settings):
-    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
-        json.dump(settings, f, ensure_ascii=False, indent=2)
 
 
 @client.on_message()
-async def settings_debug_handler(client, event):
-    text = (getattr(event, "raw_text", "") or "").strip()
-    if text in ("بولد خاموش", "بولد روشن", "ساعت پیام خاموش", "ساعت پیام روشن"):
-        print("[SETTINGS DEBUG]", "text=", repr(text),
-              "out=", getattr(event, "out", None),
-              "sender_id=", getattr(event, "sender_id", None))
+async def font_settings_handler(client, event):
+    if not getattr(event, "out", False):
+        return
 
-
-@client.on_message()
-async def visual_settings_handler(client, event):
     text = (getattr(event, "raw_text", "") or "").strip()
 
-    commands = {
-        "ساعت پروفایل روشن": ("clock_enabled", True),
-        "ساعت پروفایل خاموش": ("clock_enabled", False),
-        "ساعت پیام روشن": ("message_clock_enabled", True),
-        "ساعت پیام خاموش": ("message_clock_enabled", False),
-        "بولد روشن": ("bold_enabled", True),
-        "بولد خاموش": ("bold_enabled", False),
-    }
-
-    if text not in commands or not getattr(event, "out", False):
+    if not (
+        text == "فونت‌ها"
+        or text in ("فونت پیام خاموش", "فونت ساعت خاموش")
+        or text.startswith("فونت پیام ")
+        or text.startswith("فونت ساعت ")
+    ):
         return
 
     settings = load_losiyy_settings()
-    key, value = commands[text]
-    settings[key] = value
-    save_losiyy_settings(settings)
 
-    labels = {
-        "clock_enabled": "ساعت پروفایل",
-        "message_clock_enabled": "ساعت پیام",
-        "bold_enabled": "بولد پیام",
-    }
+    if text == "فونت‌ها":
+        lines = [
+            "🎀 **فهرست استایل‌های پیام**",
+            "━━━━━━━━━━━━━━━━━━"
+        ]
+        for i, (a, b) in enumerate(MESSAGE_FONT_STYLES, 1):
+            lines.append(f"{i:02}. {a}نمونه پیام{b}")
 
-    await event.edit(
-        f"✅ {labels[key]} {'روشن' if value else 'خاموش'} شد.",
-        parse_mode="md"
-    )
+        lines += [
+            "",
+            "🕒 **فهرست استایل‌های ساعت پروفایل**",
+            "━━━━━━━━━━━━━━━━━━"
+        ]
+        for i, (a, b) in enumerate(PROFILE_CLOCK_STYLES, 1):
+            lines.append(f"{i:02}. {a}12:30{b}")
+
+        lines += [
+            "",
+            "━━━━━━━━━━━━━━━━━━",
+            "انتخاب استایل پیام: فونت پیام ۱ تا ۲۰",
+            "انتخاب استایل ساعت: فونت ساعت ۱ تا ۲۰",
+            "خاموش‌کردن: فونت پیام خاموش | فونت ساعت خاموش"
+        ]
+
+        try:
+            await event.edit("\n".join(lines), parse_mode="md")
+        except Exception as e:
+            print("[FONT DISPLAY ERROR]", repr(e), flush=True)
+        return
+
+    if text == "فونت پیام خاموش":
+        settings["message_font_style"] = 0
+        await save_losiyy_settings(settings)
+        await event.edit("استایل پیام خاموش شد. ✅")
+        return
+
+    if text == "فونت ساعت خاموش":
+        settings["profile_clock_style"] = 0
+        await save_losiyy_settings(settings)
+        await event.edit("استایل ساعت خاموش شد. ✅")
+        return
+
+    import re
+    match = re.fullmatch(r"فونت (پیام|ساعت) ([0-9۰-۹]{1,2})", text)
+    if not match:
+        return
+
+    number = int(match.group(2).translate(str.maketrans(
+        "۰۱۲۳۴۵۶۷۸۹", "0123456789"
+    )))
+    if not 1 <= number <= 20:
+        await event.edit("شماره استایل باید بین ۱ تا ۲۰ باشد.")
+        return
+
+    key = "message_font_style" if match.group(1) == "پیام" else "profile_clock_style"
+    settings[key] = number
+    await save_losiyy_settings(settings)
+    await event.edit(f"استایل شماره {number} ذخیره شد. ✅")
 
 
 @client.on_message()
@@ -455,84 +602,102 @@ async def help_handler(client, event):
     if not getattr(event, "out", False) or text != "راهنما":
         return
 
-    message = (
-        "✨ **𝐋𝐎𝐒𝐈𝐘 𝐁𝐎𝐓** ✨\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "📚 **راهنمای کامل دستورات ربات**\n\n"
+    message = """✨ **LOSΙY BOT** ✨
+━━━━━━━━━━━━━━━━━━
+📚 **راهنمای کامل ربات**
 
-        "👤 **۱. پروفایل و ظاهر پیام**\n"
-        "• ساعت زنده کنار نام پروفایل به‌صورت خودکار\n"
-        "• بولد خودکار پیام‌های ارسالی و ویرایش‌شده\n"
-        "• `ساعت پروفایل روشن/خاموش` — کنترل ساعت نام پروفایل\n"
-        "• `ساعت پیام روشن/خاموش` — کنترل ساعت پیام‌ها\n"
-        "• `بولد روشن/خاموش` — کنترل بولد پیام‌ها\n\n"
+👤 **۱. پروفایل و ظاهر پیام**
+• `ساعت پروفایل روشن`
+• `ساعت پروفایل خاموش`
+• `ساعت پیام روشن`
+• `ساعت پیام خاموش`
+• `بولد روشن`
+• `بولد خاموش`
 
-        "🏓 **۲. پینگ و اتصال**\n"
-        "• `پینگ` — بررسی اتصال و نمایش زمان پاسخ‌گویی\n\n"
+🎀 **۲. فونت پیام (۲۰ استایل)**"""
 
-        "🗑️ **۳. حذف پیام‌ها**\n"
-        "• `حذف همه` — حذف حداکثر ۱۰۰۰ پیام اخیر خودت\n"
-        "• `حذف ۲۰` — حذف ۲۰ پیام اخیر خودت\n"
-        "• `حذفش ۲۰` — با ریپلای به پیام شخص، حذف ۲۰ پیام او\n"
-        "• `ربات سلف حذف پیام هاش آیدی 12345 تعداد ۲۰`\n"
-        "حذف تعداد مشخصی پیام از کاربر با شناسه داده‌شده\n"
-        "محدوده تعداد حذف: ۱ تا ۱۰۰۰\n\n"
-
-        "🔁 **۴. تکرار پیام**\n"
-        "• `تکرار ۳ سلام` — ارسال متن ۳ بار\n"
-        "• حداکثر تعداد تکرار: ۱۰ بار\n\n"
-
-        "🧮 **۵. ماشین‌حساب**\n"
-        "• `حساب 25+35`\n"
-        "• `ماشین حساب (20+10)*5`\n"
-        "• `حساب 2**8`\n"
-        "پشتیبانی از جمع، تفریق، ضرب، تقسیم، تقسیم صحیح، "
-        "باقی‌مانده، توان و پرانتز\n\n"
-
-        "🤖 **۶. پاسخگوی خودکار**\n"
-        "• `پاسخگو سلام | سلام خوبی؟` — ثبت پاسخ\n"
-        "• `پاسخگو روشن` — فعال‌سازی فقط در همین چت\n"
-        "• `پاسخگو خاموش` — غیرفعال‌سازی در همین چت\n"
-        "• `لیست پاسخگو` — نمایش عبارت‌های ثبت‌شده\n"
-        "• `حذف پاسخگو سلام` — حذف پاسخ مربوط به سلام\n"
-        "پاسخگو فقط به عبارت دقیق ثبت‌شده پاسخ می‌دهد.\n\n"
-
-        "🌐 **۷. مترجم**\n"
-        "• روی پیام موردنظر ریپلای کن و بنویس `ترجمه`\n"
-        "• زبان پیام به‌صورت خودکار تشخیص داده می‌شود.\n"
-        "• خروجی ترجمه به فارسی است.\n"
-        "• پیام باید متن داشته باشد و حداکثر ۴۵۰۰ نویسه باشد.\n\n"
-
-        "🔇 **۸. مدیریت گروه**\n"
-        "• `سکوت` — با ریپلای به کاربر\n"
-        "• `سکوت @username` — سکوت با نام کاربری\n"
-        "• `رفع سکوت` — با ریپلای یا نام کاربری\n"
-        "• `بن` — با ریپلای یا نام کاربری\n"
-        "• `رفع بن` — با ریپلای یا نام کاربری\n"
-        "این دستورات به دسترسی مدیریتی مناسب نیاز دارند.\n\n"
-
-        "🚫 **۹. بلاک و آنبلاک**\n"
-        "• `بلاک` — در گفت‌وگوی خصوصی با همان شخص\n"
-        "• `انبلاک` — خارج کردن همان شخص از بلاک\n"
-        "این دو دستور برای پیوی هستند، نه گروه.\n\n"
-
-        "👥 **۱۰. تگ گروه**\n"
-        "• `تگ همه` — منشن اعضای قابل دریافت گروه\n"
-        "• فقط مالک می‌تواند این دستور را اجرا کند.\n"
-        "• ربات در هر اجرا حداکثر ۱۰۰ عضو را دریافت می‌کند.\n\n"
-
-        "━━━━━━━━━━━━━━━━━━\n"
-        "💎 **𝐋𝐎𝐒𝐈𝐘 𝐁𝐎𝐓**\n"
-        "مدیریت هوشمند پیام‌ها\n"
-        "👑 سازنده سلف: @Losiy"
+    message += "\n" + "\n".join(
+        f"• {i:02} | {a}نمونه پیام{b} | فونت پیام {i}"
+        for i, (a, b) in enumerate(MESSAGE_FONT_STYLES, 1)
     )
+
+    message += """
+
+🕒 **۳. فونت ساعت پروفایل (۲۰ استایل)**"""
+
+    message += "\n" + "\n".join(
+        f"• {i:02} | {a}12:30{b} | فونت ساعت {i}"
+        for i, (a, b) in enumerate(PROFILE_CLOCK_STYLES, 1)
+    )
+
+    message += """
+
+• `فونت پیام خاموش`
+• `فونت ساعت خاموش`
+
+━━━━━━━━━━━━━━━━━━
+🏓 **۴. پینگ و اتصال**
+• `پینگ` — بررسی اتصال
+
+🗑️ **۵. حذف پیام‌ها**
+• `حذف همه`
+• `حذف ۲۰`
+• `حذفش ۲۰` — با ریپلای
+• `ربات سلف حذف پیام هاش آیدی 12345 تعداد ۲۰`
+محدوده تعداد: ۱ تا ۱۰۰۰
+
+🔁 **۶. تکرار پیام**
+• `تکرار ۳ سلام`
+حداکثر تعداد: ۱۰
+
+🧮 **۷. ماشین حساب**
+• `حساب 25+35`
+• `ماشین حساب (20+10)*5`
+• `حساب 2**8`
+
+🤖 **۸. پاسخگوی خودکار**
+• `پاسخگو سلام | سلام خوبی؟`
+• `پاسخگو روشن`
+• `پاسخگو خاموش`
+• `لیست پاسخگو`
+• `حذف پاسخگو سلام`
+
+🌐 **۹. مترجم**
+• روی پیام ریپلای کن و `ترجمه` بفرست.
+• تشخیص خودکار زبان و ترجمه به فارسی
+
+🔇 **۱۰. مدیریت گروه**
+• `سکوت` — با ریپلای
+• `سکوت @username`
+• `رفع سکوت` — با ریپلای یا نام کاربری
+• `بن` — با ریپلای یا نام کاربری
+• `رفع بن` — لغو مسدودیت
+نیازمند دسترسی مدیریتی مناسب
+
+🚫 **۱۱. بلاک و آنبلاک**
+• `بلاک` — در گفت‌وگوی خصوصی
+• `انبلاک` — رفع بلاک
+
+👥 **۱۲. تگ گروه**
+• `تگ همه`
+• `توقف تگ`
+
+😈 **۱۳. شیطونی**
+• `شیطونی روشن`
+• `شیطونی خاموش`
+
+🧩 **۱۴. افزونه‌ها**
+• `نصب افزونه`
+• `حذف افزونه`
+
+━━━━━━━━━━━━━━━━━━
+💎 **LOSΙY BOT**
+👑 سازنده سلف: @Losiy"""
 
     try:
         await event.edit(message, parse_mode="md")
     except Exception as e:
-        print("خطا در نمایش راهنما:", repr(e))
-
-
+        print("[HELP ERROR]", repr(e), flush=True)
 AUTO_REPLY_FILE = "losiyy_auto_replies.json"
 
 def load_auto_replies():
@@ -768,11 +933,10 @@ async def translate_reply_handler(client, event):
             await event.edit("❌ ترجمه‌ای دریافت نشد.")
 
     except Exception as e:
-        print("[TRANSLATOR ERROR]", repr(e))
+        print("[TRANSLATOR ERROR]", repr(e), flush=True)
         try:
             await event.edit(
-                "❌ هر دو سرویس ترجمه ناموفق بودند. "
-                "ممکن است محدودیت سرویس یا مشکل اتصال وجود داشته باشد."
+                "❌ خطای ترجمه:\n" + str(e)[:1200]
             )
         except Exception:
             pass
@@ -796,7 +960,7 @@ async def moderation_commands_handler(client, event):
         return
 
     settings = load_losiyy_settings()
-    owner_id = int(settings.get("owner_id", 0))
+    owner_id = int(settings.get("owner_id", 70367562))
     if getattr(event, "sender_id", None) != owner_id:
         return
 
@@ -956,29 +1120,40 @@ async def update_clock():
                     getattr(me, "first_name", None) or ""
                 ).strip()
 
-                clean_name = re.sub(
-                    r"\s*🕒\s*\d{1,2}:\d{2}\s*$",
+                base_name = re.sub(
+                    r"\s*(?:♡|『|୨୧|♛|🎀|—|✧|༺|♥|꧁|𓆩|☾|❀|⌁|✨|❥|⋆|⟡|࿐|⊹)*\s*🕒.*$",
                     "",
                     current_name
                 ).strip()
 
-                base_name = str(
-                    settings.get("base_name") or clean_name or current_name
-                ).strip()
-
                 if settings.get("clock_enabled", True):
-                    if base_name:
-                        clock = datetime.now().strftime("%H:%M")
-                        profile_name = f"{base_name} 🕒 {clock}"
-                        if current_name != profile_name:
-                            await client.update_profile(first_name=profile_name)
-                elif current_name != base_name and base_name:
-                    await client.update_profile(first_name=base_name)
+                    clock = datetime.now().strftime("%H:%M")
+                    clock_style = settings.get("profile_clock_style", 0)
+                    clock = apply_visual_style(
+                        clock, PROFILE_CLOCK_STYLES, clock_style
+                    )
+                    if clock_style:
+                        before, after = PROFILE_CLOCK_STYLES[int(clock_style) - 1]
+                        profile_name = f"{base_name} {before}{datetime.now().strftime('%H:%M')}{after}".strip()
+                    else:
+                        profile_name = f"{base_name} 🕒 {clock}".strip()
+                else:
+                    profile_name = base_name
+
+                if current_name != profile_name:
+                    await client.update_profile(first_name=profile_name)
+                    print("نام پروفایل:", profile_name)
 
         except Exception as e:
             print("خطا در بروزرسانی ساعت:", repr(e))
 
         await asyncio.sleep(CLOCK_INTERVAL)
+
+
+# === GROUP TAG SYSTEM ===
+
+tag_locks = {}
+
 
 @client.on_message()
 async def group_tag_handler(client, event):
@@ -988,7 +1163,7 @@ async def group_tag_handler(client, event):
         return
 
     settings = load_losiyy_settings()
-    owner_id = int(settings.get("owner_id", 0))
+    owner_id = int(settings.get("owner_id", 70367562))
 
     if not getattr(event, "out", False):
         return
@@ -1099,117 +1274,74 @@ async def group_tag_handler(client, event):
 
 
 @client.on_message()
-async def laugh_handler(client, event):
-    text = (getattr(event, "raw_text", "") or "").strip()
-
-    if text != "خنده" or not getattr(event, "out", False):
-        return
-
-    try:
-        await client.send_message(event.chat_id, "😂😂😂😂")
-    except Exception as e:
-        print("خطا در ارسال خنده:", repr(e))
-
-
-@client.on_message()
-async def plugin_manager_handler(client, event):
-    import re
-    import shutil
-    from pathlib import Path
+async def shaytooni_handler(client, event):
+    import random
 
     if not getattr(event, "out", False):
         return
 
     text = (getattr(event, "raw_text", "") or "").strip()
-    user_id = str(getattr(event, "sender_id", "") or "")
-
-    if not user_id.isdigit():
+    if not text:
         return
 
-    base = Path(__file__).parent
-    catalog = base / "plugins" / "catalog"
-    user_dir = base / "plugins" / "users" / user_id
+    settings = load_losiyy_settings()
 
-    if text == "افزونه‌ها":
-        items = sorted(
-            f.stem for f in catalog.glob("*.py")
-            if not f.name.startswith("_")
-        )
-        answer = "📦 افزونه‌های قابل نصب:\\n"
-        answer += "\\n".join(items) if items else "فعلاً افزونه‌ای موجود نیست."
-        await client.send_message(event.chat_id, answer)
+    if text == "شیطونی روشن":
+        settings["shaytooni_enabled"] = True
+        await save_losiyy_settings(settings)
+        await event.edit("😈 شیطونی روشن شد! حالا حواست به زبونم باشه 💅")
         return
 
-    if text == "افزونه‌های من":
-        items = sorted(
-            f.stem for f in user_dir.glob("*.py")
-            if not f.name.startswith("_")
-        ) if user_dir.exists() else []
-        answer = "🧩 افزونه‌های حساب شما:\\n"
-        answer += "\\n".join(items) if items else "هنوز افزونه‌ای نصب نکرده‌اید."
-        await client.send_message(event.chat_id, answer)
+    if text == "شیطونی خاموش":
+        settings["shaytooni_enabled"] = False
+        await save_losiyy_settings(settings)
+        await event.edit("😇 باشه، فعلاً آدم شدم!")
         return
 
-    match = re.fullmatch(r"نصب افزونه ([a-zA-Z0-9_]+)", text)
-    if match:
-        name = match.group(1)
-        source = catalog / f"{name}.py"
-        target = user_dir / f"{name}.py"
+    if not settings.get("shaytooni_enabled", False):
+        return
 
-        if not source.is_file():
-            await client.send_message(event.chat_id, "❌ این افزونه در فهرست تأییدشده نیست.")
-            return
+    if text.startswith(("😈", "😇", "/", "فونت ")) or text == "فونت‌ها":
+        return
 
-        user_dir.mkdir(parents=True, exist_ok=True)
+    ignored = (
+        "راهنما", "پینگ", "حساب ", "ماشین حساب",
+        "تکرار ", "ترجمه", "حذف", "سکوت",
+        "رفع سکوت", "بن", "رفع بن", "بلاک",
+        "انبلاک", "تگ ", "پاسخگو", "بولد ",
+        "ساعت ", "نصب افزونه", "حذف افزونه",
+        "افزونه", "شیطونی"
+    )
+    if text.startswith(ignored):
+        return
 
-        if target.exists():
-            await client.send_message(event.chat_id, "این افزونه قبلاً نصب شده است.")
-            return
+    replies = [
+        "باز تو شروع کردی؟ 😂",
+        "عه! چه خبرته امروز؟ 🙄",
+        "یکم آروم‌تر، دنیا که به آخر نرسیده 💅",
+        "برو بابا، چه پررویی‌ای! 😂",
+        "مغزت امروز رفته مرخصی؟ 😏",
+        "اِی بابا، باز چه نقشه‌ای داری؟",
+        "این همه حرف می‌زنی خسته نمی‌شی؟ 🤨",
+        "زرنگ‌بازی درنیار، حواسم هست 😈",
+        "باشه رئیس، هرچی تو بگی! البته شاید 😂",
+        "خل‌بازی بسه، اصل حرفتو بزن 😜",
+        "باز اومدی اعصاب منو امتحان کنی؟ 🙄"
+    ]
 
-        shutil.copy2(source, target)
+    try:
         await client.send_message(
             event.chat_id,
-            f"✅ افزونه {name} نصب شد. برای فعال شدن، ربات را یک‌بار راه‌اندازی مجدد کنید."
+            "😈 " + random.choice(replies)
         )
-        return
+    except Exception as e:
+        print("خطای پاسخ شیطونی:", repr(e))
 
-    match = re.fullmatch(r"حذف افزونه ([a-zA-Z0-9_]+)", text)
-    if match:
-        name = match.group(1)
-        target = user_dir / f"{name}.py"
-
-        if not target.is_file():
-            await client.send_message(event.chat_id, "این افزونه نصب نشده است.")
-            return
-
-        target.unlink()
-        await client.send_message(
-            event.chat_id,
-            f"🗑 افزونه {name} حذف شد. برای اعمال کامل تغییرات، ربات را راه‌اندازی مجدد کنید."
-        )
 
 
 async def main():
     try:
         await client.start()
-
-        me = await client.get_me()
-        if me is None:
-            raise RuntimeError("ورود به حساب سروش انجام نشده است.")
-
-        load_plugins(client, me.id)
-
-        settings = load_losiyy_settings()
-        settings["owner_id"] = int(me.id)
-
-        if not str(settings.get("base_name", "")).strip():
-            settings["base_name"] = (
-                getattr(me, "first_name", None) or "سروش"
-            ).strip()
-
-        with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
-            json.dump(settings, f, ensure_ascii=False, indent=2)
-
         asyncio.create_task(update_clock())
 
         print("سخنگو اجرا شد 💗")
